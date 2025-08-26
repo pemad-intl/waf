@@ -23,7 +23,7 @@ waf-final/
 ## Jalankan
 ```bash
 git clone <this-repo-url>
-cd waf-final
+cd waf
 docker compose up -d
 
 Akses
