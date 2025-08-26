@@ -1,0 +1,7 @@
+# docker volumes & local data
+/coraza/audit/
+/coraza/rules/
+/es_data/
+
+# system files
+.DS_Store

@@ -1,0 +1,27 @@
+{
+    # minimal global options
+    admin off
+    # logs to stdout for container visibility (Coraza writes audit separately)
+    log {
+        output stdout
+        format json
+    }
+}
+
+your.domain.tld {
+    route {
+        # Coraza WAF handler — syntax depends on image; this config expects the caddy-coraza integration
+        coraza {
+            include /etc/coraza/coraza.conf
+            waf_log /var/log/coraza/audit.log
+            mode blocking
+        }
+
+        reverse_proxy 192.168.45.10:8080 {
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    tls you@your.domain.tld
+}

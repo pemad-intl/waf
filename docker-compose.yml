@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+  # Caddy + Coraza WAF
+  caddy:
+    image: ghcr.io/corazawaf/caddy-coraza:latest
+    container_name: caddy-coraza
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/coraza.conf:/etc/coraza/coraza.conf:ro
+      - ./coraza/rules:/etc/coraza/rules:ro
+      - ./coraza/audit:/var/log/coraza
+    environment:
+      # jika image mendukung env vars, bisa ditambahkan; placeholder saja
+      - TZ=Asia/Jakarta
+    networks:
+      - waf-net
+
+  # Elasticsearch (log storage)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - waf-net
+
+  # Kibana (GUI)
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.0
+    container_name: kibana
+    depends_on:
+      - elasticsearch
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    networks:
+      - waf-net
+
+  # Filebeat (collector audit log -> Elasticsearch)
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.13.0
+    container_name: filebeat
+    user: root
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./coraza/audit:/var/log/coraza:ro
+    depends_on:
+      - elasticsearch
+      - caddy
+    networks:
+      - waf-net
+
+volumes:
+  es_data:
+
+networks:
+  waf-net:
+    driver: bridge
